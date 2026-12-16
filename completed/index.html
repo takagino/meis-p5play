@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI × p5play シューティング</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: sans-serif;
+        }
+
+        canvas {
+            margin: 20px auto;
+            border: 1px solid #000;
+        }
+    </style>
+</head>
+
+<body>
+    <div>
+        <input type="text" id="promptInput" size="30" placeholder="例: 宇宙戦争, 深海の冒険, お菓子の国">
+        <button id="actionButton">ゲームスタート / リセット</button>
+        <div id="aiMessage">ゲームの世界観を入力してスタート！</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.4/lib/p5.js"></script>
+    <script src="https://p5play.org/v3/planck.min.js"></script>
+    <script src="https://p5play.org/v3/p5play.js"></script>
+    <script src="main.js"></script>
+</body>
+
+</html>
