@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>【オブジェクト】ドット絵メーカー</title>
+  <title>【変数】ドット絵メーカー</title>
   <style>
     /* --- 基本スタイル --- */
     body {
@@ -104,14 +105,18 @@
       max-width: 100%;
       display: flex;
       flex-direction: column;
+      gap: 15px;
+    }
+
+    .output-block {
+      display: flex;
+      flex-direction: column;
     }
 
     textarea {
       width: 100%;
-      height: 380px;
-      /* 配列が見やすい高さに固定 */
       font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
-      padding: 15px;
+      padding: 12px;
       border: 1px solid #ccc;
       border-radius: 4px;
       resize: vertical;
@@ -120,6 +125,14 @@
       line-height: 1.4;
       background-color: #fafafa;
       white-space: pre;
+    }
+
+    #art-output {
+      height: 220px;
+    }
+
+    #palette-output {
+      height: 130px;
     }
 
     button {
@@ -136,13 +149,13 @@
       transform: translateY(1px);
     }
 
-    #copy-btn {
+    .copy-btn {
       background-color: #007bff;
       color: white;
-      margin-top: 10px;
+      margin-top: 8px;
     }
 
-    #copy-btn:hover {
+    .copy-btn:hover {
       background-color: #0056b3;
     }
 
@@ -178,6 +191,7 @@
     }
   </style>
 </head>
+
 <body>
   <h1>ドット絵メーカー</h1>
 
@@ -189,9 +203,17 @@
     </div>
 
     <div id="output-area">
-      <label for="code-output" style="margin-bottom: 5px; font-weight: bold">生成コード (オブジェクト形式):</label>
-      <textarea id="code-output" readonly onclick="this.select()"></textarea>
-      <button id="copy-btn">コードをコピー</button>
+      <div class="output-block">
+        <label for="art-output" style="margin-bottom: 5px; font-weight: bold">art（配列の値）:</label>
+        <textarea id="art-output" readonly onclick="this.select()"></textarea>
+        <button id="copy-art-btn" class="copy-btn">art をコピー</button>
+      </div>
+
+      <div class="output-block">
+        <label for="palette-output" style="margin-bottom: 5px; font-weight: bold">palette（オブジェクトの値）:</label>
+        <textarea id="palette-output" readonly onclick="this.select()"></textarea>
+        <button id="copy-palette-btn" class="copy-btn">palette をコピー</button>
+      </div>
     </div>
   </div>
 
@@ -220,8 +242,10 @@
     // --- DOM要素 ---
     const gridEl = document.getElementById('grid');
     const paletteEl = document.getElementById('palette');
-    const outputEl = document.getElementById('code-output');
-    const copyBtn = document.getElementById('copy-btn');
+    const artOutputEl = document.getElementById('art-output');
+    const paletteOutputEl = document.getElementById('palette-output');
+    const copyArtBtn = document.getElementById('copy-art-btn');
+    const copyPaletteBtn = document.getElementById('copy-palette-btn');
     const clearBtn = document.getElementById('clear-btn');
 
     // --- 初期化 ---
@@ -286,38 +310,29 @@
       updateOutput();
     }
 
-    // --- ★変更点: 生成コードのフォーマット ---
+    // --- ★変更点: 生成コードのフォーマット（配列とオブジェクトの値のみ） ---
     function updateOutput() {
-      // 配列形式の記述を開始
-      let code = `art: [\n`;
-
+      // art（配列の値のみ）
+      let artCode = `[\n`;
       for (let y = 0; y < GRID_SIZE; y++) {
         let row = '';
         for (let x = 0; x < GRID_SIZE; x++) {
           row += gridData[y * GRID_SIZE + x];
         }
-        // 各行をシングルクォートで囲み、カンマをつける
-        code += `  '${row}',\n`;
+        artCode += `  '${row}',\n`;
       }
-      // 配列を閉じて、次はパレット
-      code += `],\n`;
+      artCode += `]`;
+      artOutputEl.value = artCode;
 
-      code += `palette: {\n`;
-
-      // 使われている色だけ出力
-      let usedColors = false;
+      // palette（オブジェクトの値のみ）
+      let paletteCode = `{\n`;
       colors.forEach((c) => {
-        // 透明('.')は出力しない（p5playの仕様上、未定義文字は透明になるため不要、かつコードを見やすくするため）
-        // ユーザー指定のサンプル通り、キーにクォートはつけない形式にします
         if (c.key !== '.' && gridData.includes(c.key)) {
-          code += `  ${c.key}: '${c.color}',\n`;
-          usedColors = true;
+          paletteCode += `  ${c.key}: '${c.color}',\n`;
         }
       });
-      // オブジェクトを閉じる（最後にカンマをつけておく）
-      code += `},`;
-
-      outputEl.value = code;
+      paletteCode += `}`;
+      paletteOutputEl.value = paletteCode;
     }
 
     // 全消去
@@ -330,23 +345,29 @@
       updateOutput();
     };
 
-    // コピー機能
-    copyBtn.onclick = () => {
-      outputEl.select();
-      outputEl.setSelectionRange(0, 99999);
-      document.execCommand('copy');
+    // コピー機能（共通ヘルパー）
+    function setupCopyButton(btn, targetEl) {
+      btn.onclick = () => {
+        targetEl.select();
+        targetEl.setSelectionRange(0, 99999);
+        document.execCommand('copy');
 
-      const originalText = copyBtn.textContent;
-      copyBtn.textContent = 'コピーしました！';
-      copyBtn.style.backgroundColor = '#28a745';
-      setTimeout(() => {
-        copyBtn.textContent = originalText;
-        copyBtn.style.backgroundColor = '';
-      }, 1500);
-    };
+        const originalText = btn.textContent;
+        btn.textContent = 'コピーしました！';
+        btn.style.backgroundColor = '#28a745';
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.style.backgroundColor = '';
+        }, 1500);
+      };
+    }
+
+    setupCopyButton(copyArtBtn, artOutputEl);
+    setupCopyButton(copyPaletteBtn, paletteOutputEl);
 
     // 実行
     init();
   </script>
 </body>
+
 </html>
