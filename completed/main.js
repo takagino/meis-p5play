@@ -21,7 +21,7 @@ function setup() {
 
     blocks = new Group();
 
-    // --- ボタンが押された時の処理 ---
+    // --- ボタンが押された時の処理（AI通信を追加） ---
     const btn = document.getElementById('actionButton');
     const input = document.getElementById('promptInput');
     const msgDisplay = document.getElementById('aiMessage');
@@ -77,6 +77,7 @@ function startGame() {
 
     blocks.removeAll();
 
+    // AIが書き換えた物理パラメータを毎回反映する
     world.gravity.y = gameParams.gravity ?? 10;
     blocks.bounciness = gameParams.bounce ?? 0.2;
     blocks.friction = gameParams.friction ?? 0.5;
@@ -93,6 +94,7 @@ function startGame() {
 function draw() {
     background(gameParams.bgColor || '#141828');
 
+    // プレイ中でなければここで処理を止める（スタート前やゲームオーバー時）
     if (!isPlaying()) return;
 
     drawSamples();
@@ -149,7 +151,6 @@ function isPlaying() {
 }
 
 function updateBlocks() {
-    // 次に落とすブロックをマウス位置にプレビュー表示する
     const nextItem = gameParams.blocks[nextIndex];
     const previewX = constrain(mouse.x, 40, width - 40);
     const previewW = nextItem.art[0].length * (nextItem.scale || 4);
@@ -157,7 +158,7 @@ function updateBlocks() {
 
     push();
     imageMode(CENTER);
-    if (frameCount - lastDropFrame < 30) tint(255, 100); // クールタイム中は半透明
+    if (frameCount - lastDropFrame < 30) tint(255, 100);
     image(blockImgs[nextIndex], previewX, 50, previewW, previewH);
     pop();
 
@@ -168,7 +169,7 @@ function updateBlocks() {
         b.w = previewW * 0.85;
         b.h = previewH * 0.85;
         score++;
-        nextIndex = floor(random(gameParams.blocks.length)); // 次のブロックを抽選
+        nextIndex = floor(random(gameParams.blocks.length));
     }
 
     for (let b of blocks) {

@@ -1,4 +1,4 @@
-// --- AI連携用の設定（初期値） ---
+// --- ゲームの設定 ---
 let gameParams = {
     bgColor: '#141828',
     gravity: 10,
@@ -82,16 +82,16 @@ let gameParams = {
         {
             scale: 3,
             art: [
-                'kkkkkkkkkk',
-                'kaaaaaaakk',
-                'kabbbbbbak',
-                'kabcccebak',
-                'kabcccebak',
-                'kabbbbbbak',
-                'kaaaaaaakk',
-                'kkkkkkkkkk',
-                'kkkkkkkkkk',
-                'kkkkkkkkkk'
+                'aaaaaaaaaa',
+                '....aa....',
+                '....aa....',
+                '....aa....',
+                '....aa....',
+                '....aa....',
+                '....aa....',
+                '....aa....',
+                '....aa....',
+                '....aa....',
             ]
         }
     ],
