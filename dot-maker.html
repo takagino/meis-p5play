@@ -128,11 +128,7 @@
     }
 
     #art-output {
-      height: 220px;
-    }
-
-    #palette-output {
-      height: 130px;
+      height: 260px;
     }
 
     button {
@@ -208,12 +204,6 @@
         <textarea id="art-output" readonly onclick="this.select()"></textarea>
         <button id="copy-art-btn" class="copy-btn">art をコピー</button>
       </div>
-
-      <div class="output-block">
-        <label for="palette-output" style="margin-bottom: 5px; font-weight: bold">palette（オブジェクトの値）:</label>
-        <textarea id="palette-output" readonly onclick="this.select()"></textarea>
-        <button id="copy-palette-btn" class="copy-btn">palette をコピー</button>
-      </div>
     </div>
   </div>
 
@@ -221,10 +211,10 @@
     // --- 設定 ---
     const GRID_SIZE = 10;
 
-    // --- パレットの自動生成 ---
-    const colors = [{ key: '.', color: 'white', label: '透明' }];
+    // --- パレットの自動生成（12色 + 透明） ---
+    const colors = [{ key: '.', color: '#ffffff', label: '透明' }];
 
-    const alphabet = 'abcdefghijklmnopqrstuvwxy';
+    const alphabet = 'abcdefghij'; // 10色（色相環）
     for (let i = 0; i < alphabet.length; i++) {
       const hue = Math.floor(i * (360 / alphabet.length));
       colors.push({
@@ -233,7 +223,8 @@
         label: alphabet[i],
       });
     }
-    colors.push({ key: 'z', color: 'black', label: '黒' });
+    colors.push({ key: 'k', color: '#ffffff', label: '白' });
+    colors.push({ key: 'l', color: '#000000', label: '黒' });
 
     // --- 状態管理 ---
     let currentKey = 'a';
@@ -243,9 +234,7 @@
     const gridEl = document.getElementById('grid');
     const paletteEl = document.getElementById('palette');
     const artOutputEl = document.getElementById('art-output');
-    const paletteOutputEl = document.getElementById('palette-output');
     const copyArtBtn = document.getElementById('copy-art-btn');
-    const copyPaletteBtn = document.getElementById('copy-palette-btn');
     const clearBtn = document.getElementById('clear-btn');
 
     // --- 初期化 ---
@@ -310,9 +299,8 @@
       updateOutput();
     }
 
-    // --- ★変更点: 生成コードのフォーマット（配列とオブジェクトの値のみ） ---
+    // --- 生成コードのフォーマット（art配列の値のみ） ---
     function updateOutput() {
-      // art（配列の値のみ）
       let artCode = `[\n`;
       for (let y = 0; y < GRID_SIZE; y++) {
         let row = '';
@@ -323,16 +311,6 @@
       }
       artCode += `]`;
       artOutputEl.value = artCode;
-
-      // palette（オブジェクトの値のみ）
-      let paletteCode = `{\n`;
-      colors.forEach((c) => {
-        if (c.key !== '.' && gridData.includes(c.key)) {
-          paletteCode += `  ${c.key}: '${c.color}',\n`;
-        }
-      });
-      paletteCode += `}`;
-      paletteOutputEl.value = paletteCode;
     }
 
     // 全消去
@@ -345,25 +323,20 @@
       updateOutput();
     };
 
-    // コピー機能（共通ヘルパー）
-    function setupCopyButton(btn, targetEl) {
-      btn.onclick = () => {
-        targetEl.select();
-        targetEl.setSelectionRange(0, 99999);
-        document.execCommand('copy');
+    // コピー機能
+    copyArtBtn.onclick = () => {
+      artOutputEl.select();
+      artOutputEl.setSelectionRange(0, 99999);
+      document.execCommand('copy');
 
-        const originalText = btn.textContent;
-        btn.textContent = 'コピーしました！';
-        btn.style.backgroundColor = '#28a745';
-        setTimeout(() => {
-          btn.textContent = originalText;
-          btn.style.backgroundColor = '';
-        }, 1500);
-      };
-    }
-
-    setupCopyButton(copyArtBtn, artOutputEl);
-    setupCopyButton(copyPaletteBtn, paletteOutputEl);
+      const originalText = copyArtBtn.textContent;
+      copyArtBtn.textContent = 'コピーしました！';
+      copyArtBtn.style.backgroundColor = '#28a745';
+      setTimeout(() => {
+        copyArtBtn.textContent = originalText;
+        copyArtBtn.style.backgroundColor = '';
+      }, 1500);
+    };
 
     // 実行
     init();

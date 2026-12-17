@@ -9,283 +9,80 @@
     body {
       text-align: center;
       font-family: sans-serif;
-      margin: 10px;
-    }
-
-    h1 {
-      font-size: 22px;
-      margin: 5px 0;
-    }
-
-    input,
-    button {
-      font-size: 16px;
-      padding: 5px 10px;
-      margin: 4px;
-    }
-
-    #aiMessage {
-      font-size: 14px;
-      color: #333;
-      min-height: 20px;
-      margin-bottom: 5px;
     }
 
     canvas {
-      margin: 5px auto;
+      margin: 20px auto;
       border: 1px solid #000;
     }
   </style>
 </head>
 
 <body>
-  <h1>AI × p5play シューティング</h1>
-
-  <div>
-    <input type="text" id="promptInput" size="30" placeholder="例: 宇宙戦争, 深海の冒険, お菓子の国">
-    <button id="actionButton">ゲームスタート / リセット</button>
-    <div id="aiMessage">ゲームの世界観を入力してスタート！</div>
-  </div>
-
   <script src="https://cdn.jsdelivr.net/npm/p5@1.11.4/lib/p5.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.4/lib/addons/p5.sound.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/planck@latest/dist/planck.min.js"></script>
+  <!-- ライブラリの読み込み -->
+  <script src="https://p5play.org/v3/planck.min.js"></script>
   <script src="https://p5play.org/v3/p5play.js"></script>
-
   <script>
-    // --- 変数の準備 ---
     let player;
     let bullets, enemies;
-    let enemyImg;
-    let score = 0;
-    let shootTimer = 0;
 
-    // ゲームの状態管理フラグ
-    let isGameStarted = false;
-    let isGameOver = false;
-
-    // --- AI連携用の設定（初期値） ---
-    // AIはこの gameParams の中身を書き換えて、世界観に合わせたゲームを作る
+    // --- ゲームの設定（ここを書き換えてバランスを調整） ---
     let gameParams = {
-      bgColor: '#141828',    // 背景色
-      speed: 5,              // 移動速度
-      fireRate: 12,          // 連射間隔（小さいほど連射が速い）
-      bulletSpeed: 9,        // 弾の速さ
-      bulletSize: 8,         // 弾の大きさ
-      bulletColor: '#00ffff',// 弾の色
-      scale: 4,              // ドット絵の拡大率
-      art: [                 // 10x10 ドット絵の設計図
-        '....cc....',
-        '....cc....',
-        '...cbbc...',
-        '...bbbb...',
-        '..bbbbbb..',
-        '.bb.bb.bb.',
-        'bb..bb..bb',
-        'b...bb...b',
-        '..rr..rr..',
-        '..r....r..'
-      ],
-      palette: {
-        b: '#3b82f6',
-        c: '#93c5fd',
-        r: '#f97316'
-      },
-      enemySpeed: 3,         // 敵の移動速度
-      enemyScale: 4,         // 敵ドット絵の拡大率
-      enemyArt: [            // 敵の 10x10 ドット絵
-        '..r....r..',
-        '...r..r...',
-        '..rrrrrr..',
-        '.rr.rr.rr.',
-        'rrrrrrrrrr',
-        'r.rrrrrr.r',
-        'r.r....r.r',
-        '..rr..rr..',
-        '..........',
-        '..........'
-      ],
-      enemyPalette: {
-        r: '#ef4444'
-      },
-      message: 'デフォルト戦闘機'
+      bgColor: '#141828',     // 背景色
+      speed: 5,               // 自機の移動速度
+      fireRate: 12,           // 弾の連射間隔（小さいほど速い）
+      bulletSpeed: 9,         // 弾の速さ
+      bulletSize: 8,          // 弾の大きさ
+      bulletColor: '#00ffff', // 弾の色
+      enemySpeed: 6,          // 敵の基本落下速度
+      enemyRate: 15,          // 敵の出現間隔（小さいほどたくさん出る）
     };
 
-    // 先生が用意したサーバーのURL
-    const serverUrl = 'https://gemini.takagino.workers.dev/api/gemini';
-
-    // AIへの指示書（プロンプト）
-    const instruction = `
-  あなたはシューティングゲームのデザイナーです。
-  ユーザーが入力した「ゲームの世界観（テーマ）」に合わせて、背景色、自機（10マスx10マスの上向きドット絵）、攻撃・移動ステータス、敵キャラ（10マスx10マスの下向きドット絵）を決定してください。
-
-  必ず以下のJSON形式で出力してください。
-  {
-    "bgColor": "16進数コード (#RRGGBB, 白い文字が見やすい暗め〜落ち着いた背景色)",
-    "speed": 数値 (3〜8, 自機の移動速度),
-    "fireRate": 数値 (6〜24, 連射間隔。小さいほど高速連射),
-    "bulletSpeed": 数値 (6〜14, 弾の速さ),
-    "bulletSize": 数値 (6〜16, 弾の大きさ),
-    "bulletColor": "16進数コード (#RRGGBB, 暗い背景に映える明るい色)",
-    "scale": 数値 (3〜5, 自機ドット絵の拡大率),
-    "art": [
-      "....cc....",
-      "....cc....",
-      "...cbbc...",
-      "...bbbb...",
-      "..bbbbbb..",
-      ".bb.bb.bb.",
-      "bb..bb..bb",
-      "b...bb...b",
-      "..rr..rr..",
-      "..r....r.."
-    ],
-    "palette": {
-      "a": "16進数コード (#RRGGBB)",
-      "b": "16進数コード (#RRGGBB)",
-      "c": "16進数コード (#RRGGBB)"
-    },
-    "enemySpeed": 数値 (2〜6, 敵の落下速度),
-    "enemyScale": 数値 (3〜5, 敵ドット絵の拡大率),
-    "enemyArt": [
-      "..r....r..",
-      "...r..r...",
-      "..rrrrrr..",
-      ".rr.rr.rr.",
-      "rrrrrrrrrr",
-      "r.rrrrrr.r",
-      "r.r....r.r",
-      "..rr..rr..",
-      "..........",
-      ".........."
-    ],
-    "enemyPalette": {
-      "r": "16進数コード (#RRGGBB)"
-    },
-    "message": "世界観と自機・敵の一言解説（25文字程度）"
-  }
-
-  ※artとenemyArtの値は、必ず「横10文字 × 縦10行」のドット絵データにしてください。「a,b,c」などのアルファベットで形を構成し、空白は "." (ドット) で表現してください。
-  ※paletteにはartで使用したすべての文字、enemyPaletteにはenemyArtで使用したすべての文字に対応する色を定義してください。
-`;
-
     function setup() {
-      // 縦型シューティング用のキャンバスを作成
       new Canvas(400, 500);
-      textSize(20);
+
+      // --- 自機の生成 ---
+      player = new Sprite(width / 2, height - 60, 24, 24);
+      player.color = '#00ffff';
+      player.rotationLock = true;
 
       // --- 弾グループの設定 ---
-      // ※p5play(Planck.js)では kinematic 同士は当たり判定が起きないため、
-      // 弾とプレイヤーはデフォルト(dynamic)にし、重力が0なのでそのまま直進する
       bullets = new Group();
-      bullets.overlaps(bullets); // 弾同士がぶつからないようにする
+      bullets.d = gameParams.bulletSize;
+      bullets.color = gameParams.bulletColor;
+      bullets.vel.y = -gameParams.bulletSpeed;
 
       // --- 敵グループの設定 ---
       enemies = new Group();
       enemies.w = 28;
       enemies.h = 28;
-      enemies.collider = 'kinematic'; // 敵同士はすり抜ける
+      enemies.color = '#ff0000';
 
-      // --- 弾と敵が当たった時の処理 ---
+      // --- 衝突判定 ---
+      bullets.overlaps(bullets);
+      player.overlaps(bullets);
+      enemies.overlaps(enemies);
+
       bullets.overlaps(enemies, (bullet, enemy) => {
         bullet.remove();
         enemy.remove();
-        score += 10;
       });
 
-      // --- ボタンが押された時の処理 ---
-      const btn = document.getElementById('actionButton');
-      const input = document.getElementById('promptInput');
-      const msgDisplay = document.getElementById('aiMessage');
-
-      btn.addEventListener('click', async () => {
-        const text = input.value.trim();
-
-        if (text) {
-          btn.disabled = true;
-          msgDisplay.textContent = 'AIがゲームの世界を作っています...';
-
-          try {
-            const response = await fetch(serverUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ prompt: text, instruction: instruction })
-            });
-            const data = await response.json();
-            if (data.error) throw new Error(data.error);
-
-            gameParams = data.result;
-            msgDisplay.textContent = `AI: 「${gameParams.message}」`;
-          } catch (e) {
-            console.error(e);
-            msgDisplay.textContent = 'エラーが発生しました。もう一度試してください。';
-            btn.disabled = false;
-            return;
-          }
-
-          btn.disabled = false;
-        }
-
-        startGame();
-        btn.blur(); // ボタンからフォーカスを外す
+      player.overlaps(enemies, (player, enemy) => {
+        player.remove();
       });
-    }
-
-    // --- ゲームの開始・リセット処理 ---
-    function startGame() {
-      isGameStarted = true;
-      isGameOver = false;
-      score = 0;
-      shootTimer = 0;
-
-      if (player) player.remove();
-      bullets.removeAll();
-      enemies.removeAll();
-
-      // 敵のドット絵画像を生成
-      enemyImg = spriteArt(
-        gameParams.enemyArt,
-        gameParams.enemyScale || 4,
-        gameParams.enemyPalette
-      );
-
-      // 自機を画面下部の中央に生成
-      player = new Sprite(width / 2, height - 60);
-      player.rotationLock = true;
-      player.overlaps(bullets); // 自分の弾とはぶつからないようにする
-      player.image = spriteArt(gameParams.art, gameParams.scale, gameParams.palette);
-      // 当たり判定を少し小さめにすると遊びやすい
-      player.w = 24;
-      player.h = 24;
     }
 
     function draw() {
-      background(gameParams.bgColor || '#141828'); // 世界観に合わせた背景色
+      background(gameParams.bgColor);
 
-      // --- スタート前 ---
-      if (!isGameStarted) {
-        fill('white');
-        textAlign(CENTER);
-        text('ボタンを押してスタート', width / 2, height / 2 - 20);
-        textSize(14);
-        text('移動: 左右矢印キー（自動連射）', width / 2, height / 2 + 15);
-        textSize(20);
-        return;
-      }
+      updatePlayer();
+      updateBullets();
+      updateEnemies();
+    }
 
-      // --- スコア表示 ---
-      fill('white');
-      textAlign(LEFT);
-      text(`SCORE: ${score}`, 15, 30);
-
-      // --- ゲームオーバー ---
-      if (isGameOver) {
-        textAlign(CENTER);
-        text('GAME OVER', width / 2, height / 2);
-        return;
-      }
-
-      // --- 自機の移動（左右のみ） ---
+    function updatePlayer() {
       if (kb.pressing('right')) {
         player.vel.x = gameParams.speed;
       } else if (kb.pressing('left')) {
@@ -293,44 +90,27 @@
       } else {
         player.vel.x = 0;
       }
-
-      // 画面の外に出ないように制限
       player.x = constrain(player.x, 20, width - 20);
+    }
 
-      // --- 弾の自動連射 ---
-      if (shootTimer > 0) shootTimer--;
-      if (shootTimer <= 0) {
-        let b = new bullets.Sprite(player.x, player.y - 20, gameParams.bulletSize || 8);
-        b.color = gameParams.bulletColor || '#00ffff';
-        b.vel.y = -(gameParams.bulletSpeed || 9);
-        shootTimer = gameParams.fireRate || 12;
+    function updateBullets() {
+      if (frameCount % gameParams.fireRate === 0) {
+        new bullets.Sprite(player.x, player.y - 20);
       }
 
-      // --- 敵の出現 ---
-      if (frameCount % 45 === 0) {
-        let enemy = new enemies.Sprite(random(30, width - 30), -20);
-        enemy.image = enemyImg;
-        const baseSpd = gameParams.enemySpeed || 3;
-        enemy.vel.y = random(baseSpd - 1, baseSpd + 1);
-      }
-
-      // --- 画面外に出た弾を削除 ---
       for (let b of bullets) {
         if (b.y < -20 || b.x < -20 || b.x > width + 20) b.remove();
       }
-      // --- 敵が画面下に出たらゲームオーバー ---
-      for (let enemy of enemies) {
-        if (enemy.y > height) {
-          enemy.remove();
-          if (player) player.remove();
-          isGameOver = true;
-        }
+    }
+
+    function updateEnemies() {
+      if (frameCount % gameParams.enemyRate === 0) {
+        let enemy = new enemies.Sprite(random(30, width - 30), -20);
+        enemy.vel.y = random(gameParams.enemySpeed - 1, gameParams.enemySpeed + 1);
       }
 
-      // --- 自機と敵の衝突判定 ---
-      if (player && player.overlaps(enemies)) {
-        player.remove();
-        isGameOver = true;
+      for (let enemy of enemies) {
+        if (enemy.y > height) enemy.remove();
       }
     }
   </script>
