@@ -82,16 +82,16 @@ let gameParams = {
         {
             scale: 3,
             art: [
-                'aaaaaaaaaa',
-                '....aa....',
-                '....aa....',
-                '....aa....',
-                '....aa....',
-                '....aa....',
-                '....aa....',
-                '....aa....',
-                '....aa....',
-                '....aa....',
+                'kkkkkkkkkk',
+                'kaaaaaaakk',
+                'kabbbbbbak',
+                'kabcccebak',
+                'kabcccebak',
+                'kabbbbbbak',
+                'kaaaaaaakk',
+                'kkkkkkkkkk',
+                'kkkkkkkkkk',
+                'kkkkkkkkkk'
             ]
         }
     ],
