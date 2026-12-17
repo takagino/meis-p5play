@@ -4,6 +4,7 @@ let blocks;
 let blockImgs = [];
 let score = 0;
 let lastDropFrame = -30;
+let nextIndex = 0;
 
 let isGameStarted = false;
 let isGameOver = false;
@@ -83,6 +84,7 @@ function startGame() {
     blockImgs = gameParams.blocks.map((item) =>
         spriteArt(item.art, item.scale || 4, gameParams.palette)
     );
+    nextIndex = floor(random(gameParams.blocks.length));
 }
 
 // ==========================================
@@ -105,7 +107,7 @@ function drawSamples() {
         const x = 110 + i * 70;
         const y = height - 36;
         fill('#1e293b');
-        stroke('#475569');
+        stroke(i === nextIndex ? '#38bdf8' : '#475569');
         rect(x, y, 44, 44, 6);
         image(blockImgs[i], x, y, 30, 30);
     }
@@ -147,15 +149,26 @@ function isPlaying() {
 }
 
 function updateBlocks() {
+    // 次に落とすブロックをマウス位置にプレビュー表示する
+    const nextItem = gameParams.blocks[nextIndex];
+    const previewX = constrain(mouse.x, 40, width - 40);
+    const previewW = nextItem.art[0].length * (nextItem.scale || 4);
+    const previewH = nextItem.art.length * (nextItem.scale || 4);
+
+    push();
+    imageMode(CENTER);
+    if (frameCount - lastDropFrame < 30) tint(255, 100); // クールタイム中は半透明
+    image(blockImgs[nextIndex], previewX, 50, previewW, previewH);
+    pop();
+
     if (mouse.presses() && mouse.y >= 0 && frameCount - lastDropFrame >= 30) {
         lastDropFrame = frameCount;
-        const index = floor(random(gameParams.blocks.length));
-        const item = gameParams.blocks[index];
-        const b = new blocks.Sprite(constrain(mouse.x, 40, width - 40), 50);
-        b.image = blockImgs[index];
-        b.w = item.art[0].length * (item.scale || 4) * 0.85;
-        b.h = item.art.length * (item.scale || 4) * 0.85;
+        const b = new blocks.Sprite(previewX, 50);
+        b.image = blockImgs[nextIndex];
+        b.w = previewW * 0.85;
+        b.h = previewH * 0.85;
         score++;
+        nextIndex = floor(random(gameParams.blocks.length)); // 次のブロックを抽選
     }
 
     for (let b of blocks) {
