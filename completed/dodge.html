@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI × p5play 避けゲーム</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: sans-serif;
+        }
+
+        canvas {
+            margin: 20px auto;
+            border: 1px solid #000;
+        }
+    </style>
+</head>
+
+<body>
+    <div>
+        <input type="text" id="promptInput" size="30" placeholder="例: お寿司タワー, 宇宙のゴミ, お菓子の国">
+        <button id="actionButton">AIで作成 / スタート</button>
+        <button id="resetButton">リセット</button>
+        <div id="aiMessage">ゲームの世界観を入力してスタート！</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.4/lib/p5.js"></script>
+    <script src="https://p5play.org/v3/planck.min.js"></script>
+    <script src="https://p5play.org/v3/p5play.js"></script>
+    <script src="dodge_config.js"></script>
+    <script src="dodge_main.js"></script>
+</body>
+
+</html>
