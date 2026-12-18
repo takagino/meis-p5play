@@ -111,7 +111,7 @@ function isPlaying() {
         textAlign(CENTER);
         text('ボタンを押してスタート', width / 2, height / 2 - 20);
         textSize(14);
-        text('操作: 上下左右の矢印キーで敵を避けよう', width / 2, height / 2 + 15);
+        text('操作: マウスを動かして敵を避けよう', width / 2, height / 2 + 15);
         textSize(20);
         return false;
     }
@@ -127,7 +127,7 @@ function isPlaying() {
     textAlign(RIGHT);
     textSize(13);
     text(
-        `自機速:${gameParams.playerSpeed ?? 5}  敵速:${gameParams.enemySpeed ?? 4.5}  頻度:${gameParams.spawnRate ?? 15}`,
+        `敵速:${gameParams.enemySpeed ?? 6}  頻度:${gameParams.spawnRate ?? 8}`,
         width - 15,
         28
     );
@@ -146,21 +146,12 @@ function isPlaying() {
 }
 
 function updatePlayer() {
-    const speed = gameParams.playerSpeed ?? 5;
-    player.vel.x = 0;
-    player.vel.y = 0;
-
-    if (kb.pressing('left')) player.vel.x = -speed;
-    if (kb.pressing('right')) player.vel.x = speed;
-    if (kb.pressing('up')) player.vel.y = -speed;
-    if (kb.pressing('down')) player.vel.y = speed;
-
-    player.x = constrain(player.x, 20, width - 20);
-    player.y = constrain(player.y, 20, height - 20);
+    player.x = constrain(mouse.x, 20, width - 20);
+    player.y = constrain(mouse.y, 20, height - 20);
 }
 
 function updateEnemies() {
-    const rate = Math.max(5, Math.round(gameParams.spawnRate ?? 15));
+    const rate = Math.max(3, Math.round(gameParams.spawnRate ?? 8));
 
     if (frameCount % rate === 0) {
         const idx = floor(random(gameParams.enemies.length));
@@ -183,10 +174,10 @@ function updateEnemies() {
         }
 
         // 自機の周辺を狙って直進させる（角待ち対策）
-        const targetX = player.x + random(-80, 80);
-        const targetY = player.y + random(-80, 80);
+        const targetX = player.x + random(-40, 40);
+        const targetY = player.y + random(-40, 40);
         const angle = atan2(targetY - y, targetX - x);
-        const speed = (gameParams.enemySpeed ?? 4.5) * random(0.9, 1.4);
+        const speed = (gameParams.enemySpeed ?? 6) * random(0.9, 1.5);
 
         const e = new enemies.Sprite(x, y);
         e.image = enemyImgs[idx];

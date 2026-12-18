@@ -1,8 +1,7 @@
 let gameParams = {
     bgColor: '#141828',
-    playerSpeed: 5,
-    enemySpeed: 4.5,
-    spawnRate: 15,
+    enemySpeed: 6,
+    spawnRate: 8,
     palette: {
         a: '#ef4444',
         b: '#f97316',
@@ -95,9 +94,8 @@ const instruction = `
   必ず以下のJSON形式で出力してください。
   {
     "bgColor": "16進数コード (#RRGGBB, 濃い色や落ち着いた色。例: #141828, #1e1b4b, #064e3b)",
-    "playerSpeed": 数値 (4〜8, 自機の移動速度),
-    "enemySpeed": 数値 (3.5〜7, 敵の移動速度),
-    "spawnRate": 数値 (8〜22, 敵の出現間隔フレーム数。小さいほど大量に出る),
+    "enemySpeed": 数値 (5〜9, 敵の移動速度),
+    "spawnRate": 数値 (5〜14, 敵の出現間隔フレーム数。小さいほど大量に出る),
     "palette": {
       "a": "16進数コード (#RRGGBB)",
       "b": "16進数コード (#RRGGBB)",
